@@ -7,11 +7,7 @@ import {
   PtyNotFoundError,
   ServiceUnavailableError,
 } from "@opencode/protocol/errors"
-import {
-  PTY_CONNECT_TICKET_QUERY,
-  PTY_CONNECT_TOKEN_HEADER,
-  PTY_CONNECT_TOKEN_HEADER_VALUE,
-} from "@opencode/protocol/groups/persistent-pty"
+import { hasConnectToken, PTY_CONNECT_TICKET_QUERY } from "@opencode/protocol/groups/pty"
 import { Effect, Queue } from "effect"
 import { HttpServerRequest, HttpServerResponse } from "effect/http"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
@@ -185,7 +181,7 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
         Effect.fnUntraced(function* (ctx) {
           const request = yield* HttpServerRequest.HttpServerRequest
           if (
-            request.headers[PTY_CONNECT_TOKEN_HEADER] !== PTY_CONNECT_TOKEN_HEADER_VALUE ||
+            !hasConnectToken(request.headers) ||
             !isAllowedRequestOrigin(request.headers.origin, request.headers.host, cors)
           )
             return yield* new ForbiddenError({ message: "Invalid persistent PTY connect token request" })

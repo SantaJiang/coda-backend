@@ -11,9 +11,9 @@ import {
   PtyNotFoundError,
   ServiceUnavailableError,
 } from "../errors.js"
-import { PTY_CONNECT_TICKET_QUERY, PTY_CONNECT_TOKEN_HEADER, PTY_CONNECT_TOKEN_HEADER_VALUE } from "./pty.js"
+import { PTY_CONNECT_TICKET_QUERY, PTY_CONNECT_TOKEN_HEADERS } from "./pty.js"
 
-export { PTY_CONNECT_TICKET_QUERY, PTY_CONNECT_TOKEN_HEADER, PTY_CONNECT_TOKEN_HEADER_VALUE }
+export { PTY_CONNECT_TICKET_QUERY, PTY_CONNECT_TOKEN_HEADER, PTY_CONNECT_TOKEN_HEADER_VALUE } from "./pty.js"
 
 export const PERSISTENT_PTY_CONNECT_PATH = "/api/experimental/persistent-pty/:ptyID/connect"
 
@@ -112,11 +112,7 @@ export const PersistentPtyGroup = HttpApiGroup.make("server.experimental")
   .add(
     HttpApiEndpoint.post("persistentPty.connectToken", "/api/experimental/persistent-pty/:ptyID/connect-token", {
       params: { ptyID: Pty.ID },
-      headers: Schema.Struct({
-        [PTY_CONNECT_TOKEN_HEADER]: Schema.optional(Schema.String).annotateKey({
-          description: `Must be ${PTY_CONNECT_TOKEN_HEADER_VALUE}; requests without it are refused.`,
-        }),
-      }),
+      headers: Schema.Struct(PTY_CONNECT_TOKEN_HEADERS),
       success: Schema.Struct({ data: PtyTicket.ConnectToken }),
       error: [ForbiddenError, PtyNotFoundError, ServiceUnavailableError],
     }).annotateMerge(OpenApi.annotations({ identifier: "experimental.persistentPty.connectToken" })),

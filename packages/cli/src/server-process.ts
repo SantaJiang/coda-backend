@@ -36,7 +36,7 @@ export const run = Effect.fnUntraced(function* (options: Options) {
       LayerNode.compile(LayerNode.group([Global.node, AppProcess.node]), {
         replacements: [
           Global.node.replace(
-            Global.layerWith(process.env.OPENCODE_CONFIG_DIR ? { config: process.env.OPENCODE_CONFIG_DIR } : {}),
+            Global.layerWith({ config: Env.configDirectory() ?? Global.Path.config }),
           ),
         ],
       }),
@@ -88,20 +88,27 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
         delete process.env.OPENCODE_PASSWORD
         delete process.env.OPENCODE_SERVER_PASSWORD
       }
+      // The desktop sidecar is loopback-only and the webview cannot learn a random password.
+      const codaDesktop =
+        process.env.CODA_CLIENT === "coda" &&
+        options.mode === "default" &&
+        (hostname === "127.0.0.1" || hostname === "::1")
       const password =
         options.mode === "service"
           ? config.password || randomBytes(32).toString("base64url")
           : environmentPassword
             ? Redacted.value(environmentPassword)
-            : randomBytes(32).toString("base64url")
-      if (!password) return yield* Effect.fail(new Error("Missing server password"))
+            : codaDesktop
+              ? undefined
+              : randomBytes(32).toString("base64url")
+      if (!password && !codaDesktop) return yield* Effect.fail(new Error("Missing server password"))
       const instanceID = randomUUID()
-      const transform = yield* WebUi.handler()
+      const transform = process.env.CODA_CLIENT === "coda" ? undefined : yield* WebUi.handler()
       const remote = { urls: [] as ReadonlyArray<string> }
       const launch = start(
         {
           app: {
-            name: process.env.OPENCODE_CLIENT ?? OPENCODE_ARTIFACT,
+            name: process.env.CODA_CLIENT ?? process.env.OPENCODE_CLIENT ?? OPENCODE_ARTIFACT,
             version: OPENCODE_VERSION,
             channel: OPENCODE_CHANNEL,
           },
@@ -120,7 +127,7 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
             fetch: !truthy(process.env.OPENCODE_DISABLE_MODELS_FETCH),
           },
           config: {
-            directory: process.env.OPENCODE_CONFIG_DIR,
+            directory: Env.configDirectory(),
             project: !truthy(
               process.env.OPENCODE_CONFIG_PROJECT_DISABLE ?? process.env.OPENCODE_DISABLE_PROJECT_CONFIG,
             ),
@@ -129,8 +136,8 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
               truthy(process.env.OPENCODE_DISABLE_CLAUDE_CODE) ||
               truthy(process.env.OPENCODE_DISABLE_CLAUDE_CODE_SKILLS)
             ),
-            file: process.env.OPENCODE_CONFIG,
-            content: process.env.OPENCODE_CONFIG_CONTENT,
+            file: process.env.CODA_CONFIG ?? process.env.OPENCODE_CONFIG,
+            content: process.env.CODA_CONFIG_CONTENT ?? process.env.OPENCODE_CONFIG_CONTENT,
           },
           instructions: {
             claude: !(
@@ -154,6 +161,9 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
           : {
               onListen: (address, shutdown) =>
                 Effect.gen(function* () {
+                  // Service mode always generates a password, so the desktop sidecar's unauthenticated
+                  // default can never reach the service registry.
+                  if (!password) return yield* Effect.fail(new Error("Missing server password"))
                   if (!config.password) yield* ServiceConfig.password(password)
                   const registrationInterval = process.env.OPENCODE_TEST_HOME
                     ? Number(process.env.OPENCODE_SERVICE_REGISTRATION_INTERVAL_MS)
@@ -225,7 +235,7 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
       }
       const url = HttpServer.formatAddress(server.address)
       console.log(options.mode === "stdio" ? JSON.stringify({ url }) : `server listening on ${url}`)
-      if (foreground && !environmentPassword) console.log(`server password ${password}`)
+      if (foreground && password && !environmentPassword) console.log(`server password ${password}`)
       return yield* options.mode === "service"
         ? server.shutdown
         : options.mode === "stdio"

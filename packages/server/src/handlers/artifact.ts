@@ -15,7 +15,7 @@ import {
 import { Effect } from "effect"
 import { type HttpServerRequest, HttpServerResponse } from "effect/http"
 import { HttpApiSchema } from "effect/http-api"
-import { locationErrors, requestRef, response } from "../location"
+import { locationErrors, requestedDirectory, requestRef, response } from "../location"
 import { missingSession } from "./session-error"
 
 /** `artifacts.*` in the `server.experimental` group. Every route needs experimental.artifacts in the resolved Location. */
@@ -23,22 +23,6 @@ export const makeArtifact = Effect.gen(function* () {
   const locations = yield* LocationServiceMap.Service
   const sessions = yield* Session.Service
   const database = yield* Database.Service
-
-  const explicitDirectory = (
-    request: HttpServerRequest.HttpServerRequest,
-    location?: { readonly directory?: string; readonly workspace?: string },
-  ) => {
-    if (location?.directory !== undefined) return location.directory
-    const query = new URL(request.url, "http://localhost").searchParams.get("location[directory]")
-    if (query) return query
-    const header = request.headers["x-opencode-directory"]
-    if (!header) return undefined
-    try {
-      return decodeURIComponent(header)
-    } catch {
-      return header
-    }
-  }
 
   const resolveLocation = (
     request: HttpServerRequest.HttpServerRequest,
@@ -49,7 +33,7 @@ export const makeArtifact = Effect.gen(function* () {
     },
   ) =>
     Effect.gen(function* () {
-      const requestedDir = explicitDirectory(request, options.location)
+      const requestedDir = options.location?.directory ?? requestedDirectory(request)
       if (requestedDir !== undefined) {
         return Location.Ref.make({ directory: AbsolutePath.make(requestedDir) })
       }

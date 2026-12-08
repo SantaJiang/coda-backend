@@ -127,6 +127,11 @@ export const Patch = Schema.Struct({
       model: Schema.NullOr(ConfigModel.Short).pipe(optional),
     }).pipe(optional),
   }).pipe(optional),
+  // Coda still writes the v1 agent, provider and mcp maps. Config normalization accepts both on read.
+  agent: Schema.Record(Schema.String, Schema.Unknown).pipe(optional),
+  provider: Schema.Record(Schema.String, Schema.Unknown).pipe(optional),
+  mcp: Schema.Record(Schema.String, Schema.Unknown).pipe(optional),
+  mcpRemove: Schema.Array(Schema.String).pipe(optional),
 }).annotate({ identifier: "Config.Patch" })
 export interface Patch extends Schema.Schema.Type<typeof Patch> {}
 

@@ -615,8 +615,45 @@ export const node = configured()
 
 function applyPatch(text: string, patch: Patch) {
   const withShell = patch.shell !== undefined ? editConfigJson(text, ["shell"], patch.shell ?? undefined) : text
-  if (patch.agents?.title?.model === undefined) return withShell
-  return applyTitleModelPatch(withShell, patch.agents.title.model)
+  const withTitle =
+    patch.agents?.title?.model === undefined ? withShell : applyTitleModelPatch(withShell, patch.agents.title.model)
+  return applyCodaConfigPatch(withTitle, patch)
+}
+
+/** Writes the fields Coda edits. Agent, provider and mcp merge by name. */
+function applyCodaConfigPatch(text: string, patch: Patch) {
+  let current = text
+  const root = () => {
+    const parsed = parse(current)
+    return isRecord(parsed) ? parsed : {}
+  }
+  if (patch.agent) {
+    const agent = root().agent
+    current = editConfigJson(current, ["agent"], mergeRecords(isRecord(agent) ? agent : {}, patch.agent))
+  }
+  if (patch.provider) {
+    const provider = root().provider
+    current = editConfigJson(current, ["provider"], mergeRecords(isRecord(provider) ? provider : {}, patch.provider))
+  }
+  if (patch.mcp || patch.mcpRemove?.length) {
+    const mcp = root().mcp
+    const existing = isRecord(mcp) ? { ...mcp } : {}
+    const servers = isRecord(existing.servers) ? existing.servers : undefined
+    const target: Record<string, unknown> = servers ?? existing
+    const merged = patch.mcp ? mergeRecords(target, patch.mcp) : { ...target }
+    for (const name of patch.mcpRemove ?? []) delete merged[name]
+    current = editConfigJson(current, ["mcp"], servers ? { ...existing, servers: merged } : merged)
+  }
+  return current
+}
+
+function mergeRecords(base: Record<string, unknown>, patch: Record<string, unknown>) {
+  const next = { ...base }
+  for (const [key, value] of Object.entries(patch)) {
+    const current = next[key]
+    next[key] = isRecord(current) && isRecord(value) ? { ...current, ...value } : value
+  }
+  return next
 }
 
 function applyTitleModelPatch(text: string, model: string | null) {

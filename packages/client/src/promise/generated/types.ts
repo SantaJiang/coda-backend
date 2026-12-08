@@ -4780,6 +4780,7 @@ export type ExperimentalMcpDisconnectOutput = void
 export type ExperimentalMcpClientTokenInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly name: string
+  readonly "x-coda-ticket"?: string | undefined
   readonly "x-opencode-ticket"?: string | undefined
 }
 
@@ -5109,6 +5110,7 @@ export type PtyRemoveOutput = void
 export type PtyConnectTokenInput = {
   readonly ptyID: string
   readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly "x-coda-ticket"?: string | undefined
   readonly "x-opencode-ticket"?: string | undefined
 }
 
@@ -5161,6 +5163,7 @@ export type ExperimentalPersistentPtyRemoveOutput = void
 
 export type ExperimentalPersistentPtyConnectTokenInput = {
   readonly ptyID: string
+  readonly "x-coda-ticket"?: string | undefined
   readonly "x-opencode-ticket"?: string | undefined
 }
 
@@ -5609,6 +5612,10 @@ export type ConfigShellsOutput = Array<ConfigShellOption>
 export type ExperimentalConfigUpdateInput = {
   readonly shell?: string | null | undefined
   readonly agents?: { readonly title?: { readonly model?: string | null } } | undefined
+  readonly agent?: { readonly [x: string]: JsonValue } | undefined
+  readonly provider?: { readonly [x: string]: JsonValue } | undefined
+  readonly mcp?: { readonly [x: string]: JsonValue } | undefined
+  readonly mcpRemove?: ReadonlyArray<string> | undefined
 }
 
 export type ExperimentalConfigUpdateOutput = void

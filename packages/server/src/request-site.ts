@@ -2,7 +2,7 @@ export * as RequestSite from "./request-site"
 
 import { Effect } from "effect"
 import { HttpMiddleware, HttpServerRequest, HttpServerResponse } from "effect/http"
-import { type CorsOptions, isAllowedRequestOrigin } from "./cors"
+import { type CorsOptions, isAllowedCorsOrigin, isAllowedRequestOrigin } from "./cors"
 
 // Artifact pages render in sandboxed frames, so their own requests come from an opaque origin.
 const ARTIFACT_VIEW = /^\/api\/experimental\/artifacts\/[^/]+\/view(\/|$)/
@@ -14,12 +14,20 @@ const ARTIFACT_VIEW = /^\/api\/experimental\/artifacts\/[^/]+\/view(\/|$)/
  */
 export function rejected(request: HttpServerRequest.HttpServerRequest, options?: CorsOptions) {
   const site = request.headers["sec-fetch-site"]
-  if (site !== "cross-site" && site !== "same-site") return false
   const pathname = requestPathname(request.url).toLowerCase()
   if (pathname !== "/api" && !pathname.startsWith("/api/")) return false
+  const desktop = process.env.CODA_CLIENT === "coda"
+  // A public hostname can resolve to the sidecar after a DNS change. Require a loopback Host as well as an allowed Origin.
+  if (desktop && !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(request.headers.host ?? "")) return true
   if (ARTIFACT_VIEW.test(pathname)) return false
-  if (request.headers["sec-fetch-mode"] === "navigate") return true
   const origin = request.headers.origin
+  const crossSite = site === "cross-site" || site === "same-site"
+  if (crossSite && request.headers["sec-fetch-mode"] === "navigate") return true
+  if (desktop) {
+    // Requests such as forms and images can omit Origin. Native clients send no fetch metadata.
+    return origin === undefined ? crossSite : !isAllowedCorsOrigin(origin, options)
+  }
+  if (!crossSite) return false
   return origin !== undefined && !isAllowedRequestOrigin(origin, request.headers.host, options)
 }
 
