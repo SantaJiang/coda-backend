@@ -118,6 +118,9 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
           password,
           pty: { handoff },
           simulation: truthy(process.env.OPENCODE_SIMULATE),
+          // The desktop sidecar passes no listener lifecycle, so it asks for restart continuity itself:
+          // without it a turn interrupted by an app crash keeps its claim and the session stays busy forever.
+          recovery: codaDesktop,
           database: {
             path: databasePath(global.data),
           },

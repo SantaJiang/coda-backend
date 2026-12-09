@@ -131,7 +131,9 @@ export const start = Effect.fn("ServerProcess.start")(function* <E, R>(
       ).pipe(Layer.provideMerge(NodeHttpServer.layerHttpServices)),
       applicationScope,
     )
-    if (lifecycle) {
+    // The desktop sidecar has no listener lifecycle but is still the only backend on its database,
+    // so it opts into restart continuity explicitly (`recovery`).
+    if (lifecycle || options.recovery) {
       yield* installRestartContinuity(Context.get(context, SessionRestart.Service)).pipe(
         Effect.provideService(Scope.Scope, applicationScope),
       )
