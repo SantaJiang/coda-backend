@@ -7,8 +7,21 @@ import { ForbiddenError, LocationNotFoundError, PtyNotFoundError, ServiceUnavail
 import { LocationQuery, locationQueryOpenApi } from "./location.js"
 
 export const PTY_CONNECT_TICKET_QUERY = "ticket"
-export const PTY_CONNECT_TOKEN_HEADER = "x-opencode-ticket"
+export const PTY_CONNECT_TOKEN_HEADER = "x-coda-ticket"
+export const PTY_CONNECT_TOKEN_HEADER_LEGACY = "x-opencode-ticket"
 export const PTY_CONNECT_TOKEN_HEADER_VALUE = "1"
+// Coda sends the new header; the upstream name stays valid for older clients.
+export const PTY_CONNECT_TOKEN_HEADERS = {
+  [PTY_CONNECT_TOKEN_HEADER]: Schema.optional(Schema.String).annotateKey({
+    description: `Must be ${PTY_CONNECT_TOKEN_HEADER_VALUE}; requests without a valid ticket header are refused.`,
+  }),
+  [PTY_CONNECT_TOKEN_HEADER_LEGACY]: Schema.optional(Schema.String).annotateKey({
+    description: `Legacy spelling of ${PTY_CONNECT_TOKEN_HEADER}.`,
+  }),
+}
+export const hasConnectToken = (headers: Record<string, string | undefined>) =>
+  headers[PTY_CONNECT_TOKEN_HEADER] === PTY_CONNECT_TOKEN_HEADER_VALUE ||
+  headers[PTY_CONNECT_TOKEN_HEADER_LEGACY] === PTY_CONNECT_TOKEN_HEADER_VALUE
 export const PTY_CONNECT_PATH = "/api/pty/:ptyID/connect"
 
 const PTY_CONNECT_URL = /^\/api\/pty\/[^/]+\/connect$/
@@ -104,11 +117,7 @@ export const makePtyGroup = <LocationId extends HttpApiMiddleware.AnyId, Locatio
       HttpApiEndpoint.post("pty.connectToken", "/api/pty/:ptyID/connect-token", {
         params: { ptyID: Pty.ID },
         query: LocationQuery,
-        headers: Schema.Struct({
-          [PTY_CONNECT_TOKEN_HEADER]: Schema.optional(Schema.String).annotateKey({
-            description: `Must be ${PTY_CONNECT_TOKEN_HEADER_VALUE}; requests without it are refused.`,
-          }),
-        }),
+        headers: Schema.Struct(PTY_CONNECT_TOKEN_HEADERS),
         success: Location.response(PtyTicket.ConnectToken),
         error: [ForbiddenError, PtyNotFoundError],
       })

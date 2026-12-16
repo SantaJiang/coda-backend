@@ -10,6 +10,16 @@ export const CorsConfig = Context.Reference<CorsOptions | undefined>("@opencode/
 
 export function isAllowedCorsOrigin(input: string | undefined, opts?: CorsOptions) {
   if (!input) return true
+  if (process.env.CODA_CLIENT === "coda") {
+    // A site in Coda's preview, including a local dev server, does not inherit the shell's API access.
+    return (
+      input === "tauri://localhost" ||
+      input === "http://tauri.localhost" ||
+      input === "https://tauri.localhost" ||
+      (process.env.CODA_DESKTOP_DEV === "1" &&
+        (input === "http://localhost:1420" || input === "http://127.0.0.1:1420"))
+    )
+  }
   if (input.startsWith("http://localhost:")) return true
   if (input.startsWith("http://127.0.0.1:")) return true
   if (input.startsWith("oc://renderer")) return true

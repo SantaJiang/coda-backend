@@ -69,6 +69,12 @@ export const ServerOptions = Schema.Struct({
   ...HttpListenerOptions.fields,
   // Swaps the service graph for the simulation backend (`OPENCODE_SIMULATE`).
   simulation: Schema.optional(Schema.Boolean),
+  /**
+   * Opts an unmanaged server into restart continuity. The managed service already owns it through its
+   * listener lifecycle; a desktop sidecar has no lifecycle yet is the only backend on its database, so it
+   * asks for the sweep that resumes turns a previous process left claimed.
+   */
+  recovery: Schema.optional(Schema.Boolean),
 })
 export type ServerOptions = typeof ServerOptions.Type
 

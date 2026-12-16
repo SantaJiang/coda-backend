@@ -47,6 +47,7 @@ const RESERVED_NAMES = new Set([
   "OPENCODE_PASSWORD",
   "OPENCODE_FLAGS",
   "OPENCODE_CONFIG",
+  "CODA_CONFIG",
 ])
 
 export class InvalidError extends Schema.TaggedError<InvalidError>()("EnvSecret.InvalidError", {

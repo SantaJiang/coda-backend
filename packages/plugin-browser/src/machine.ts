@@ -634,6 +634,17 @@ export function selectPendingCommand(
   return entry.pending.get(requestID)
 }
 
+function connectionUnavailable(attaching: boolean) {
+  if (process.env.CODA_CLIENT === "coda") {
+    return attaching
+      ? "The Coda browser is still connecting to this session. No action ran. Retry only after it attaches."
+      : "No browser is attached to this Coda session. It attaches while the session is open in the Coda desktop window. No action ran. Ask the user to open this session in Coda, then retry only after browser.tabs.list no longer returns this message. Do not ask for API credentials or another application."
+  }
+  return attaching
+    ? "The desktop browser is still connecting to this session. No action ran. Retry only after it attaches."
+    : "No browser is attached to this session. It attaches when the session is open in the OpenCode desktop app. No action ran. Continue without the browser; retry only after it attaches."
+}
+
 /**
  * The session's attached connection, or the error a tool call returns while it has none. Reads nothing about its tabs,
  * so it may answer before the call is authorized.
@@ -649,19 +660,13 @@ export function selectConnection(
   if (!entry || entry.status === "revoking")
     return {
       ok: false,
-      error: new Tool.Error({
-        message:
-          "No browser is attached to this session. It attaches when the session is open in the OpenCode desktop app. No action ran. Continue without the browser; retry only after it attaches.",
-      }),
+      error: new Tool.Error({ message: connectionUnavailable(false) }),
     }
 
   if (entry.status === "attaching")
     return {
       ok: false,
-      error: new Tool.Error({
-        message:
-          "The desktop browser is still connecting to this session. No action ran. Retry only after it attaches.",
-      }),
+      error: new Tool.Error({ message: connectionUnavailable(true) }),
     }
 
   return { ok: true, connectionID: entry.connectionID, tabs: entry.browserState.tabs }

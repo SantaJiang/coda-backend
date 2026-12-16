@@ -4,7 +4,7 @@ import { Mcp } from "@opencode/core/mcp/index"
 import { PtyTicket } from "@opencode/core/pty/ticket"
 import { McpTool } from "@opencode/core/tool/mcp"
 import { ForbiddenError, McpServerNotFoundError } from "@opencode/protocol/errors"
-import { PTY_CONNECT_TOKEN_HEADER, PTY_CONNECT_TOKEN_HEADER_VALUE } from "@opencode/protocol/groups/pty"
+import { hasConnectToken } from "@opencode/protocol/groups/pty"
 import { Effect, Queue } from "effect"
 import { HttpServerResponse } from "effect/http"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
@@ -120,7 +120,7 @@ export const McpHandler = HttpApiBuilder.group(Api, "server.mcp", (handlers) =>
         Effect.fnUntraced(function* (ctx) {
           // The custom header forces a CORS preflight, so cross-origin pages cannot mint tickets.
           if (
-            ctx.headers[PTY_CONNECT_TOKEN_HEADER] !== PTY_CONNECT_TOKEN_HEADER_VALUE ||
+            !hasConnectToken(ctx.headers) ||
             !isAllowedRequestOrigin(ctx.request.headers.origin, ctx.request.headers.host, cors)
           )
             return yield* new ForbiddenError({ message: "Invalid client MCP connect token request" })

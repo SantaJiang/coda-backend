@@ -8562,13 +8562,22 @@
         "operationId": "experimental.mcp.client.token",
         "parameters": [
           {
+            "name": "x-coda-ticket",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "description": "Must be 1; requests without a valid ticket header are refused."
+          },
+          {
             "name": "x-opencode-ticket",
             "in": "header",
             "schema": {
               "type": "string"
             },
             "required": false,
-            "description": "Must be 1; requests without it are refused."
+            "description": "Legacy spelling of x-coda-ticket."
           },
           {
             "name": "location",
@@ -11984,13 +11993,22 @@
             "required": true
           },
           {
+            "name": "x-coda-ticket",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "description": "Must be 1; requests without a valid ticket header are refused."
+          },
+          {
             "name": "x-opencode-ticket",
             "in": "header",
             "schema": {
               "type": "string"
             },
             "required": false,
-            "description": "Must be 1; requests without it are refused."
+            "description": "Legacy spelling of x-coda-ticket."
           },
           {
             "name": "location",
@@ -12850,13 +12868,22 @@
             "required": true
           },
           {
+            "name": "x-coda-ticket",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "description": "Must be 1; requests without a valid ticket header are refused."
+          },
+          {
             "name": "x-opencode-ticket",
             "in": "header",
             "schema": {
               "type": "string"
             },
             "required": false,
-            "description": "Must be 1; requests without it are refused."
+            "description": "Legacy spelling of x-coda-ticket."
           }
         ],
         "security": [],
@@ -21830,6 +21857,21 @@
               }
             },
             "additionalProperties": false
+          },
+          "agent": {
+            "type": "object"
+          },
+          "provider": {
+            "type": "object"
+          },
+          "mcp": {
+            "type": "object"
+          },
+          "mcpRemove": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false

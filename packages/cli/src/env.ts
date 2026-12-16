@@ -12,6 +12,8 @@ export const password = Config.Redacted("OPENCODE_PASSWORD").pipe(
   Config.withDefault(undefined),
 )
 
+export const configDirectory = () => process.env.CODA_CONFIG_DIR || process.env.OPENCODE_CONFIG_DIR || undefined
+
 export function session() {
   return Object.fromEntries(
     Object.entries(process.env).filter(

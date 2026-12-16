@@ -90,3 +90,36 @@ test("RequestSite rejects duplicate slashes, case/percent-encoding variants, and
   expect(check("//a:b/api/info")).toBe(false)
   expect(check("/api/experimental/artifacts/art_1/view/")).toBe(false)
 })
+
+it.live("isolates the Coda API from web previews while retaining the desktop and native clients", () =>
+  Effect.gen(function* () {
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        const previous = { client: process.env.CODA_CLIENT, dev: process.env.CODA_DESKTOP_DEV }
+        process.env.CODA_CLIENT = "coda"
+        process.env.CODA_DESKTOP_DEV = "1"
+        return previous
+      }),
+      (previous) =>
+        Effect.sync(() => {
+          if (previous.client === undefined) delete process.env.CODA_CLIENT
+          else process.env.CODA_CLIENT = previous.client
+          if (previous.dev === undefined) delete process.env.CODA_DESKTOP_DEV
+          else process.env.CODA_DESKTOP_DEV = previous.dev
+        }),
+    )
+    const tmp = yield* tmpdirScoped()
+    const server = yield* startServer(tmp.path)
+    const info = (headers: Record<string, string>) =>
+      Effect.promise(() =>
+        fetch(new URL("/api/info", server.base), { headers: { ...server.headers, ...headers } }).then((r) => r.status),
+      )
+    expect(yield* info({})).toBe(200)
+    expect(yield* info({ origin: "tauri://localhost", "sec-fetch-site": "cross-site" })).toBe(200)
+    expect(yield* info({ origin: "http://localhost:1420" })).toBe(200)
+    expect(yield* info({ origin: "http://localhost:5173" })).toBe(403)
+    expect(yield* info({ origin: "null" })).toBe(403)
+    expect(yield* info({ "sec-fetch-site": "same-site" })).toBe(403)
+    expect(yield* info({ host: "preview.example", origin: "http://preview.example" })).toBe(403)
+  }),
+)

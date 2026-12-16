@@ -1332,7 +1332,7 @@ const EndpointExperimentalMcpClientToken = (raw: RawClient["server.mcp"]) => (in
   preserveEffect<ExperimentalMcpClientTokenOutput>()(
     raw["mcp.clientToken"]({
       query: { location: input["location"], name: input["name"] },
-      headers: { "x-opencode-ticket": input["x-opencode-ticket"] },
+      headers: { "x-coda-ticket": input["x-coda-ticket"], "x-opencode-ticket": input["x-opencode-ticket"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
@@ -1626,7 +1626,7 @@ const EndpointPtyConnectToken = (raw: RawClient["server.pty"]) => (input: PtyCon
     raw["pty.connectToken"]({
       params: { ptyID: input["ptyID"] },
       query: { location: input["location"] },
-      headers: { "x-opencode-ticket": input["x-opencode-ticket"] },
+      headers: { "x-coda-ticket": input["x-coda-ticket"], "x-opencode-ticket": input["x-opencode-ticket"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
@@ -1727,7 +1727,7 @@ const EndpointExperimentalPersistentPtyConnectToken =
     preserveEffect<ExperimentalPersistentPtyConnectTokenOutput>()(
       raw["persistentPty.connectToken"]({
         params: { ptyID: input["ptyID"] },
-        headers: { "x-opencode-ticket": input["x-opencode-ticket"] },
+        headers: { "x-coda-ticket": input["x-coda-ticket"], "x-opencode-ticket": input["x-opencode-ticket"] },
       }).pipe(
         Effect.mapError(mapClientError),
         Effect.map((value) => value.data),
@@ -2449,7 +2449,15 @@ const adaptGroupConfig = (raw: RawClient["server.config"]) => ({
 const EndpointExperimentalConfigUpdate = (raw: RawClient["server.config"]) => (input?: ExperimentalConfigUpdateInput) =>
   preserveEffect<ExperimentalConfigUpdateOutput>()(
     raw["config.update"]({
-      payload: { shell: input?.["shell"], agents: input?.["agents"], experimental: input?.["experimental"] },
+      payload: {
+        shell: input?.["shell"],
+        agents: input?.["agents"],
+        experimental: input?.["experimental"],
+        agent: input?.["agent"],
+        provider: input?.["provider"],
+        mcp: input?.["mcp"],
+        mcpRemove: input?.["mcpRemove"],
+      },
     }).pipe(Effect.mapError(mapClientError)),
   )
 

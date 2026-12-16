@@ -1917,6 +1917,7 @@ export type ExperimentalMcpAppCallOperation<E = never> = (
 export type ExperimentalMcpClientTokenInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly name: string
+  readonly "x-coda-ticket"?: string | undefined
   readonly "x-opencode-ticket"?: string | undefined
 }
 export type ExperimentalMcpClientTokenOutput = {
@@ -2321,6 +2322,7 @@ export type PtyRemoveOperation<E = never> = (input: PtyRemoveInput) => Effect.Ef
 export type PtyConnectTokenInput = {
   readonly ptyID: Pty.ID
   readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly "x-coda-ticket"?: string | undefined
   readonly "x-opencode-ticket"?: string | undefined
 }
 export type PtyConnectTokenOutput = { readonly location: Location.PublicRef; readonly data: PtyTicket.ConnectToken }
@@ -2499,6 +2501,7 @@ export type ExperimentalPersistentPtyRemoveOperation<E = never> = (
 
 export type ExperimentalPersistentPtyConnectTokenInput = {
   readonly ptyID: Pty.ID
+  readonly "x-coda-ticket"?: string | undefined
   readonly "x-opencode-ticket"?: string | undefined
 }
 export type ExperimentalPersistentPtyConnectTokenOutput = PtyTicket.ConnectToken
@@ -3298,6 +3301,10 @@ export type ExperimentalConfigUpdateInput = {
   readonly experimental?:
     | { readonly mcp_apps?: boolean | null | undefined; readonly env_secrets?: boolean | null | undefined }
     | undefined
+  readonly agent?: { readonly [x: string]: unknown } | undefined
+  readonly provider?: { readonly [x: string]: unknown } | undefined
+  readonly mcp?: { readonly [x: string]: unknown } | undefined
+  readonly mcpRemove?: ReadonlyArray<string> | undefined
 }
 export type ExperimentalConfigUpdateOutput = void
 export type ExperimentalConfigUpdateOperation<E = never> = (

@@ -626,8 +626,47 @@ function applyPatch(text: string, patch: Patch) {
     patch.experimental?.mcp_apps === undefined
       ? withAgents
       : editConfigJson(withAgents, ["experimental", "mcp_apps"], patch.experimental.mcp_apps ?? undefined)
-  if (patch.experimental?.env_secrets === undefined) return withMcpApps
-  return editConfigJson(withMcpApps, ["experimental", "env_secrets"], patch.experimental.env_secrets ?? undefined)
+  const withExperimental =
+    patch.experimental?.env_secrets === undefined
+      ? withMcpApps
+      : editConfigJson(withMcpApps, ["experimental", "env_secrets"], patch.experimental.env_secrets ?? undefined)
+  return applyCodaConfigPatch(withExperimental, patch)
+}
+
+/** Writes the fields Coda edits. Agent, provider and mcp merge by name. */
+function applyCodaConfigPatch(text: string, patch: Patch) {
+  let current = text
+  const root = () => {
+    const parsed = parse(current)
+    return isRecord(parsed) ? parsed : {}
+  }
+  if (patch.agent) {
+    const agent = root().agent
+    current = editConfigJson(current, ["agent"], mergeRecords(isRecord(agent) ? agent : {}, patch.agent))
+  }
+  if (patch.provider) {
+    const provider = root().provider
+    current = editConfigJson(current, ["provider"], mergeRecords(isRecord(provider) ? provider : {}, patch.provider))
+  }
+  if (patch.mcp || patch.mcpRemove?.length) {
+    const mcp = root().mcp
+    const existing = isRecord(mcp) ? { ...mcp } : {}
+    const servers = isRecord(existing.servers) ? existing.servers : undefined
+    const target: Record<string, unknown> = servers ?? existing
+    const merged = patch.mcp ? mergeRecords(target, patch.mcp) : { ...target }
+    for (const name of patch.mcpRemove ?? []) delete merged[name]
+    current = editConfigJson(current, ["mcp"], servers ? { ...existing, servers: merged } : merged)
+  }
+  return current
+}
+
+function mergeRecords(base: Record<string, unknown>, patch: Record<string, unknown>) {
+  const next = { ...base }
+  for (const [key, value] of Object.entries(patch)) {
+    const current = next[key]
+    next[key] = isRecord(current) && isRecord(value) ? { ...current, ...value } : value
+  }
+  return next
 }
 
 function applyAgentModelPatch(text: string, id: string, model: string | null) {
